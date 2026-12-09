@@ -45,12 +45,15 @@ O código, os dois personagens prontos e as camadas do rosto vêm no pacote. O e
 
 ### Claude Code
 ```bash
-claude plugin marketplace add <url-deste-repositorio>
+claude plugin marketplace add 99phx/estilo-zelva
 claude plugin install animacao-cel-3d@animacao-cel-3d
 ```
-Dentro do Claude Code: `/plugin marketplace add <url>` e `/plugin install animacao-cel-3d@animacao-cel-3d`.
+Dentro do Claude Code: `/plugin marketplace add 99phx/estilo-zelva` e `/plugin install animacao-cel-3d@animacao-cel-3d`.
 
 ### Só a skill (Claude Code, Claude.ai, qualquer agente que leia SKILL.md)
+```bash
+git clone https://github.com/99phx/estilo-zelva.git
+```
 Copie `plugin/skills/animacao-cel-3d/` para a sua pasta de skills (no Claude Code: `~/.claude/skills/`).
 
 ### Google Antigravity

@@ -4,10 +4,10 @@ O repositório é um marketplace do Claude Code com um plugin (`plugin/`).
 
 ```bash
 # do terminal
-claude plugin marketplace add <caminho-ou-url-deste-repositorio>
+claude plugin marketplace add 99phx/estilo-zelva      # ou o caminho de um clone local
 claude plugin install animacao-cel-3d@animacao-cel-3d
 ```
-Dentro de uma sessão: `/plugin marketplace add <caminho-ou-url>` e `/plugin install animacao-cel-3d@animacao-cel-3d`.
+Dentro de uma sessão: `/plugin marketplace add 99phx/estilo-zelva` e `/plugin install animacao-cel-3d@animacao-cel-3d`.
 
 Sem o marketplace, copie só a skill: `cp -R plugin/skills/animacao-cel-3d ~/.claude/skills/`.
 
