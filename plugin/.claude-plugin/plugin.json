@@ -1,6 +1,6 @@
 {
   "name": "animacao-cel-3d",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Curtas verticais de desenho animado de cel em 3D feitos só por código no Blender: personagens 3D de pele chapada com rosto 2D em camadas, atuação, pegadas e câmera escritas em Python, conferência automática, revisor de animação, leitura cega, juiz de estilo e comparação às cegas A×B, com o curta 'O vidro que não estilhaça' como exemplo que roda do zero.",
   "author": {
     "name": "labs3d"

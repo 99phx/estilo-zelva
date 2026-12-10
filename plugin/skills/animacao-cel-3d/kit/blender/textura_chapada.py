@@ -11,7 +11,13 @@ PASTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "base_anim", "d
 
 def trocar(malha, nome):
     caminho = os.path.join(PASTA, f"{nome}_chapada.png")
-    if os.environ.get("CHAPADA", "1") != "1" or not os.path.exists(caminho):
+    if os.environ.get("CHAPADA", "1") != "1":
+        return False
+    if not os.path.exists(caminho):
+        # (regra 549) sem aviso, o exemplo da 1.0 renderizava com a textura assada (pele pêssego, rubor em disco)
+        # porque o pacote não levava base_anim/desenho/<nome>_chapada.png
+        print(f"[textura] AVISO {nome}: sem {os.path.relpath(caminho)}; usando a textura assada (pele e rubor do "
+              f"gerador). Rode ferramentas/chapar_textura.py ou copie a chapada do projeto de origem.")
         return False
     img = bpy.data.images.load(caminho, check_existing=True)
     trocou = 0

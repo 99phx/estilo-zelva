@@ -1,6 +1,6 @@
 ---
 name: animacao-cel-3d
-description: Faz curtas verticais (1080×1920, 24 q/s) de desenho animado de cel em 3D feitos só por código no Blender. Os personagens 3D têm pele chapada e rosto 2D em camadas (olhos, pupilas, pálpebras, sobrancelhas e bocas que mudam de expressão), com traço preto, luz quente de borda dura num ambiente frio, câmera sempre andando e legenda amarela. Atuação, pegadas, câmera e montagem são escritas em Python, medidas antes de olhar e aprovadas em quatro portões (conferência automática, revisor de animação, leitura cega e juiz de estilo). Traz como exemplo, rodando do zero, o curta "O vidro que não estilhaça" (30 s, dois personagens, 14 tomadas), que ganhou de outro modelo numa leitura cega A×B (7,2 × 6,2). Use para "faz um curta nesse estilo", "anima essa história", "cria um personagem novo", "monta a cena", "revisa a animação", "por que a mão atravessou o vidro", "compara duas versões às cegas". Exige Blender 4.2+, Python 3.9+ e ffmpeg.
+description: Faz curtas verticais (1080×1920, 24 q/s) de desenho animado de cel em 3D, só por código no Blender: personagens 3D de pele chapada e rosto 2D em camadas, traço preto, luz quente de borda dura, câmera sempre andando e legenda amarela. Atuação, pegadas, câmera e montagem em Python, medidas antes de olhar e aprovadas em quatro portões (conferência automática, revisor de animação, leitura cega, juiz de estilo). Movimento liso por padrão (curva por duração, mola exata, passe sem pulo, régua de suavidade) e objetos de cena modelados por texto no Sculta. Exemplo que roda do zero: "O vidro que não estilhaça" (30 s, 2 personagens), que venceu uma leitura cega A×B por 7,2 × 6,2. Use para "faz um curta nesse estilo", "anima essa história", "cria um personagem novo", "revisa a animação", "o movimento está duro/pulando", "faz o objeto da cena", "compara duas versões às cegas". Exige Blender 4.2+, Python 3.9+ e ffmpeg.
 ---
 
 # Animação cel 3D em código
@@ -14,19 +14,21 @@ references/molde-do-filme.md     como se escreve um filme: linha, motor, cenári
 references/historia-e-plano.md   história em ordem, narrador/legenda, plano de tomadas 9:16, piloto
 references/personagem.md         folha de elenco, pose A, imagem para 3D, rig, mãos, textura chapada, pele
 references/rosto.md              camadas 2D do rosto, expressões, sorriso debaixo de barba, medidas em px de tela
-references/atuacao-e-olhar.md    batidas, olhar contra a lente, pensar, decidir, sorrir, rir, "que não", double-take
+references/atuacao-e-olhar.md    batidas, olhar, pensar, decidir, rir, e o movimento liso (curva, mola exata, sem pulo)
 references/maos-e-objetos.md     pegadas com nome, objeto preso ao osso, mesa, papel, ferramenta de cabo, golpe nivelado
+references/objetos-com-sculta.md objetos de cena modelados por texto no Sculta e trazidos ao estilo (objeto_glb.py)
 references/camera-e-luz.md       câmera medida pela projeção, bordas, eixo de 180°, inserto, luz, sombra, foco, traço
 references/cena-no-blender.md    preparar, medir, renderizar, armadilhas de processo
 references/revisao.md            o ciclo de quatro portões, a leitura A×B e quando parar
 references/montagem-e-som.md     legenda, desfoque, chicote, feixes, grão, som sintetizado, loudness
-references/regras-indice.md      índice das regras 462–537 (a rodada do vidro), com o arquivo de cada uma
+references/regras-indice.md      índice das regras 462–550 (a rodada do vidro e a 1.1), com o arquivo de cada uma
 agents/                          os revisores (copie o corpo como prompt de um subagente ou de uma conversa nova):
                                  revisor-animacao, leitor-cego, juiz-de-estilo, leitor-ab
-kit/                             o código: blender/ (58 módulos), ferramentas/ (medidas, câmera, elenco), prompts/, som/
-scripts/novo_projeto.py          cria o projeto, copia o kit (e o exemplo, com --exemplo vidro) e confere o ambiente
+kit/                             o código: blender/ (61 módulos), ferramentas/ (medidas, câmera, elenco), prompts/, som/
+scripts/novo_projeto.py          cria o projeto, copia o kit (e os exemplos, com --exemplo vidro,objetos_sculta)
 exemplos/vidro/                  o curta do vidro inteiro: motor, tomadas, cenário, objetos, montagem, os dois
                                  personagens prontos (dados/) e a nota da comparação A×B
+exemplos/objetos_sculta/         três objetos do vidro em .sculta e .glb, e o comparar_objetos.py (Sculta × Blender)
 ```
 
 ## O que sai
@@ -42,7 +44,7 @@ Tudo é script: depois de cada correção, o mesmo comando gera a cena de novo. 
 ## Começar
 
 ```bash
-python3 SKILL_DIR/scripts/novo_projeto.py ~/meu-curta --exemplo vidro
+python3 SKILL_DIR/scripts/novo_projeto.py ~/meu-curta --exemplo vidro,objetos_sculta
 ```
 
 Isso cria o projeto, copia o kit e os dois personagens do exemplo e confere o Blender, o Python (numpy, pillow,
@@ -67,6 +69,16 @@ A preparação grava, em `render_tripo/opus/<grupo>/`, as poses de cada quadro (
 (`camera.json`), as medidas e a conferência automática (`revisao/`: folhas de contato por tomada, os piores quadros e
 `revisao.json`). Para testar só a encenação, use `SEM_REVISAO=1` na frente: fica muito mais rápido.
 
+O exemplo reproduz o filme da 1.0 quadro a quadro, com o movimento antigo. Para ver o movimento da 1.1 na mesma
+história, ponha `ANIM_NOVA=1` na frente da preparação e do render, e meça a diferença:
+
+```bash
+cp -R render_tripo/opus antes                                                     # guarda o movimento de 1.0
+ANIM_NOVA=1 blender --factory-startup -b -P opus_filme.py -- opus_acidente preparar 40 > ../prep_nova.log 2>&1
+python3 medir_suavidade.py antes/opus_acidente/quadros.json render_tripo/opus/opus_acidente/quadros.json
+blender --factory-startup -b -P comparar_objetos.py -- ../previas/objetos.png      # Sculta (em cima) × Blender
+```
+
 ## O fluxo
 
 Cada fase tem um portão, e não se passa sem ele. O erro tem de morrer na fase barata: texto custa zero, uma
@@ -78,8 +90,8 @@ preparação custa minutos, e um render a 100% custa horas.
 | 2 | Plano de tomadas 9:16: 1,5–4 s por tomada, uma ação por tomada, no máximo 2 personagens | `<filme>_linha.py` (molde: `opus_linha.py`) | nenhuma tomada com duas ações nem com objeto passando de mão em mão |
 | 3 | Personagens: folha de elenco, pose A, imagem para 3D, rig, mãos, textura chapada | `kit/prompts/01–04`, `ferramentas/elenco_*.sh` | reconhecível de longe; teste de amplitude sem rasgo; costas e nuca conferidas |
 | 4 | Rosto 2D: olhos, pupilas, pálpebras, sobrancelhas, bocas | `rosto_base.py`, `rosto_expressoes.py` | camadas conferidas a 4× e no tamanho da tela (540 px) |
-| 5 | Cenário e objetos, com os personagens parados nas marcas | `<filme>_cenario.py`, `<filme>_objetos.py`, `opus_previa.py` | prévia vista: luz motivada, contraste da ferramenta com o fundo |
-| 6 | Encenação, mãos, olhar e câmera no motor do filme | `<filme>_filme.py` (molde: `opus_filme.py`) | `preparar` sem `AVISO`; toda pega e contato medido (`[medir]`) |
+| 5 | Cenário e objetos, com os personagens parados nas marcas | `<filme>_cenario.py`, `<filme>_objetos.py` (objeto rígido no Sculta: `objetos-com-sculta.md`), `opus_previa.py` | prévia vista: luz motivada, contraste da ferramenta com o fundo; prévia de 4 vistas de cada objeto do Sculta |
+| 6 | Encenação, mãos, olhar e câmera no motor do filme | `<filme>_filme.py` (molde: `opus_filme.py`), `medir_suavidade.py` | `preparar` sem `AVISO`; toda pega e contato medido (`[medir]`); fora de contato, zero pulo e zero tremida |
 | 7 | Piloto (10–15 s): render a 40–50%, conferência, revisor, leitura cega, juiz | `opus_render.sh`, `agents/` | revisor sem alto nem médio; a leitura cega lê o sentimento certo |
 | 8 | O "pode" do autor no piloto, e o resto do filme cena a cena, no mesmo ciclo | — | o mesmo do 7, em toda cena |
 | 9 | Montagem: legenda, desfoque, chicote, feixes, grão, som, −16 LUFS | `<filme>_montar.py` (molde: `opus_montar.py`) | prévia vista inteira; legenda fora de rosto e de ação |
@@ -141,6 +153,14 @@ Estas lições saíram do curta do vidro e dos filmes antes dele. Cada uma tem a
 15. **Correção feita numa tomada fica presa a essa tomada no código.** Se não ficar, ela vaza para as outras (regra
     529).
 16. **Todo achado vira regra numerada na hora.** A correção pode esperar, a regra não.
+17. **A curva quíntica só em transição de 14 quadros ou mais.** Em gesto curto, ela dá mais tranco por quadro que a
+    smoothstep (regra 538). O `movimento.py` já escolhe pela duração.
+18. **O passa-do-ponto tem duas camadas.** A `_mola` da chave (chega em 65% e passa 5%, como em 1.0) e, por cima, a
+    mola exata, que passa mais no gesto rápido e nada no lento. O passe sem pulo absorve o olhar que troca de alvo. A
+    mola exata e o passe ficam fora do braço em contato e do riso. Meça com `medir_suavidade.py` antes e depois de
+    toda mudança de movimento, e confira a conferência completa (regras 539–541, 546–548).
+19. **Objeto rígido de cena se modela no Sculta** (perfil de revolução, casca, chanfro) e entra com
+    `objeto_glb.importar`. Personagem, pano e o que dobra continuam no Blender (regras 542–545).
 
 ## O molde do filme, em uma tela
 
@@ -151,7 +171,7 @@ Um filme é um par de arquivos por cena, mais o cenário, os objetos e a montage
 | `<filme>_linha.py` | `GRUPOS`: as cenas (grupos de N quadros), cada uma com o cenário, as tomadas `(nome, de, até, nº)`, as legendas `(de, até, texto)`, os sons `(tipo, quadro)`, o borrão do chicote, as faixas de desfoque e os feixes de luz |
 | `<filme>_filme.py` | o motor: por grupo, `objetos`, `roteiro` (poses-chave registradas, atores, camadas de rosto), `camera` (uma câmera por tomada, medida), `por_quadro` (objetos presos aos ossos), `foco`, `heroi` (o objeto com contorno grosso), `medir` e `pre_medir`; modos `preparar`, `render`, `mascara` e `luz` |
 | `<filme>_cenario.py` | o lugar, construído por código: paredes, janela, luz do sol, marcas no chão (`info["marcas"]`) |
-| `<filme>_objetos.py` | os objetos de cena, com dois tons e traço |
+| `<filme>_objetos.py` | os objetos de cena, com dois tons e traço; os rígidos podem vir do Sculta (`objetos/*.sculta` → `.glb` → `objeto_glb.importar`) |
 | `<filme>_montar.py` | junta os grupos, aplica desfoque por máscara, chicote, filete na borda da luz, brilho, grão, feixes e legenda, e mixa o som sintetizado |
 
 Copie os arquivos `opus_*` do exemplo, troque os nomes e reescreva cena por cena. O passo a passo está em
@@ -189,8 +209,14 @@ tracinhos, contorno grosso por fora, azuis dessaturados com manchas pêssego de 
 
 - O kit veio de filmes reais. Alguns moldes ainda citam personagens deles (o Levi, o policial). Os seus entram em
   `blender/elenco.json`: `{"nome": ["base_anim/nome.blend", altura_m]}`.
+- O Sculta modela; ele não anima nem renderiza no estilo. Os projetos irmãos do mesmo autor (BoneDry, de rig e
+  animação, e Jolteon, de render) foram avaliados e ficaram de fora: não estão no npm e o render não faz cel nem
+  traço (`objetos-com-sculta.md`).
 - No exemplo, o cabelo do Édouard muda de forma conforme o ângulo. Foi o critério em que ele perdeu na leitura A×B
-  (fidelidade). Ainda há um defeito antigo no fim do T4: a mão direita entra na bancada nos quadros 187–203.
+  (fidelidade). Ainda há defeitos antigos, da 1.0, que o revisor apontou de novo em 10/12: no fim do T4 a mão direita
+  entra na bancada (q187–203); no T9 os dedos do Henri entram pela borda direita (q85–87); no T7 o plano abre com a mão
+  e o frasco cortados pela borda (q298–305).
+- O movimento 1.1 foi aprovado pelo revisor como padrão, com quatro defeitos baixos anotados na regra 550.
 - A legenda usa as fontes do sistema (`DESENHO_FONTES`; o padrão é a pasta do macOS).
 - Não há voz: a narração do exemplo é só legenda. Se quiser voz, grave a sua. Esta skill não gera voz sintética.
 - Nenhum quadro de referência de estilo vem no pacote: cada um usa a sua.

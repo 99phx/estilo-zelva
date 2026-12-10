@@ -5,14 +5,14 @@
   },
   "metadata": {
     "description": "Desenho animado de cel em 3D feito só por código no Blender: método, kit, regras, revisores e um curta de exemplo que roda do zero.",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "plugins": [
     {
       "name": "animacao-cel-3d",
       "source": "./plugin",
       "description": "Curtas verticais de desenho animado de cel em 3D feitos por código no Blender: personagem de pele chapada com rosto 2D, atuação, pegadas e câmera escritas em Python, medidas antes de olhar e aprovadas em quatro portões (conferência automática, revisor de animação, leitura cega, juiz de estilo).",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "category": "animation"
     }
   ]

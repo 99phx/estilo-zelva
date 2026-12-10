@@ -58,6 +58,9 @@ Teste com `opus_previa.py` antes de escrever qualquer movimento.
 - O objeto tem um pivô no lugar onde a mão pega (o gargalo do frasco, o furo do cabo do martelo).
 - O objeto que importa na tomada é o "herói". Ele leva o contorno grosso do personagem (6 px; `_tinta_heroi`).
 - `OO.mostrar(obj, sim)` liga e desliga o objeto por quadro, e `OO.virar_para` aponta um objeto para um ponto.
+- (1.1) Objeto rígido (vidraria, ferramenta, frasco, caixa) se modela no Sculta, por texto, e entra com
+  `objeto_glb.importar(...)` já no chapado da casa: `objetos-com-sculta.md` e o exemplo `exemplos/objetos_sculta/`
+  (regra 542). O pivô da pega continua sendo um vazio seu, filho do pai que o `importar` devolve.
 
 ## 5. O motor (`<filme>_filme.py`)
 
@@ -133,6 +136,12 @@ Variáveis de depuração do exemplo:
 - `CAM_FIXA="x,y,z;x,y,z;lente"` fixa uma câmera para testar.
 - `SAIDA_RENDER=<pasta>` renderiza fora da pasta do filme.
 - `POLEGAR_TESTE="f,l,g;f;f"` troca só o polegar, para comparar candidatos no próprio plano.
+- `ANIM_NOVA=1` (só no exemplo do vidro): liga a transição quíntica longa, o acompanhamento por mola exata e o passe
+  sem pulo, que o exemplo deixa desligados para reproduzir o filme de 1.0.
+
+No seu filme, os três já vêm ligados no `movimento.py` (`MV.TRANSICAO = "quintica"`, `MV.ACOMPANHAMENTO = True`,
+`MV.SEM_PULO = True`; regras 538–541 e 546–548 em `atuacao-e-olhar.md`). Desligue um deles só para comparar, e nunca no meio de
+um filme: a mesma chave dá outro movimento.
 
 ## 7. Peças do exemplo que valem para qualquer história
 
@@ -160,7 +169,9 @@ A mixagem sai em −16 LUFS e −1,5 dBTP. A saída fica em `../video/`.
 
 1. Escreva as tomadas na linha.
 2. Faça o cenário e rode a prévia com os personagens nas marcas.
-3. Registre as poses e as chaves, e rode `SEM_REVISAO=1 ... preparar`. Leia os `[medir]` e os `AVISO`.
+3. Registre as poses e as chaves, e rode `SEM_REVISAO=1 ... preparar`. Leia os `[medir]` e os `AVISO`, e passe a
+   régua de suavidade: `python3 medir_suavidade.py render_tripo/<pasta>/<cena>/quadros.json`. Fora de contato, a
+   meta é zero pulo e zero tremida; pulo em contato pode ser de propósito, mas tem de ter motivo escrito.
 4. Escreva o `pre_medir` e ponha os objetos nos lugares medidos. Prepare de novo.
 5. Faça as câmeras. Renderize 3 a 5 quadros de teste com `SAIDA_RENDER`.
 6. Rode a preparação completa (com a conferência) e o render a 40–50%.

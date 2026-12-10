@@ -37,6 +37,11 @@ import pose_quadro as PQ  # noqa: E402
 import poses_prontas as PP  # noqa: E402
 import revisar_animacao as RA  # noqa: E402
 
+# (1.1) o exemplo reproduz o filme de 1.0 quadro a quadro: a transição quíntica, o acompanhamento por mola exata e o
+# passe sem pulo (regras 538-541, 546-548) ficam desligados aqui. ANIM_NOVA=1 liga os três (comparação A×B na skill).
+if not os.environ.get("ANIM_NOVA"):
+    MV.TRANSICAO, MV.ACOMPANHAMENTO, MV.SEM_PULO = "classica", False, False
+
 args = sys.argv[sys.argv.index("--") + 1:]
 GRUPO, MODO = args[0], args[1]
 FAIXA = args[2] if MODO in ("render", "mascara", "luz") else None

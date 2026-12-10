@@ -42,10 +42,49 @@ VEL_MAX = {"quadril": 6, "coluna1": 6, "coluna2": 6, "peito": 7, "pescoco": 10, 
            "dedo": 26, "polegar": 26}
 RAMPA = 6
 
+# ---- 1.1 (regras 538-541, 546-548): transição quíntica, acompanhamento por mola exata e passe sem pulo. Ligados por padrão;
+# o exemplo do vidro desliga os três para reproduzir o filme de 1.0 quadro a quadro (ANIM_NOVA=1 liga lá).
+TRANSICAO = "quintica"     # "classica": smoothstep, com aceleração que salta no começo e no fim de cada transição
+ACOMPANHAMENTO = True      # mola exata na cabeça, pescoço, clavícula, antebraço e mão (mola_exata.py)
+SEM_PULO = True            # inércia quíntica onde sobrou um pulo de um quadro só (mola_exata.inercia)
+# tipo de junta: (meia-vida em s, excesso num degrau). Mais curta = segue mais junto; mais excesso = passa mais.
+# (regra 541) meia-vida de 25-35 ms: a mola de 50 ms (3,9 Hz) ficava abaixo da sacudida do riso (6 Hz, 4 quadros) e
+# somava 3,9° numa sacudida de ±3°
+# (regra 548) antebraço e mão mais longos (70 ms: assentam em 3-6 quadros); o riso e o aceno ficam fora pelo _vibrado
+ACOMPANHA = {"cabeca": (0.045, 0.10), "pescoco": (0.04, 0.06), "clavicula": (0.05, 0.05),
+             "antebraco": (0.07, 0.12), "mao": (0.07, 0.15)}
+ACOMPANHA_MAX = 5.0        # graus: o acompanhamento nunca passa disso (gesto absurdo não vira chicote)
+SEM_PULO_QUADROS = 6       # em quantos quadros o pulo é absorvido
+SEM_PULO_ACEL = 9.0        # graus/q²: o mesmo limite da conferência (pulo_junta). Só isso: o "pico isolado acima de
+                           # 4°/q²" pegava o começo de todo gesto e atrasava a cabeça (regra 546)
+SEM_PULO_TRAVA = 2         # quadros: o pulo dá duas acelerações seguidas (+ e −); a segunda não dispara outra inércia
+SEM_PULO_MAX = 12.0        # graus: o desvio que a inércia absorve nunca passa disso
+VIBRADO_JANELA = 4         # quadros para cada lado: 2+ trocas de sentido aqui = movimento vibrado de propósito
+PERNAS = ("quadril", "coxa", "canela", "pe", "dedo_pe")
+
 
 def _liso(t):
     t = min(max(t, 0.0), 1.0)
     return t * t * (3 - 2 * t)
+
+
+def _liso5(t):
+    """Quíntica (smootherstep): velocidade E aceleração zero nas pontas. A smoothstep (_liso) começa com aceleração
+    6 e termina com -6: numa transição lenta, um tranco no primeiro e no último quadro (regra 538)."""
+    t = min(max(t, 0.0), 1.0)
+    return t * t * t * (t * (6 * t - 15) + 10)
+
+
+QUINTICA_MIN = 14          # quadros: abaixo disso a quíntica é PIOR por quadro (regra 538)
+
+
+def _curva(t, dur=None):
+    """A curva da transição. (regra 538) A 24 q/s a quíntica só ganha da smoothstep em transição de 14 quadros ou
+    mais: o solavanco por quadro cai 13% em 14, 29% em 20, 33% em 30. Em 3-10 quadros ela concentra o gesto no
+    meio e dá 17-43% MAIS aceleração por quadro (dedos fechando em 3 quadros deram tranco de 11°/q² contra 8)."""
+    if TRANSICAO == "quintica" and (dur is None or dur >= QUINTICA_MIN):
+        return _liso5(t)
+    return _liso(t)
 
 
 def _mola(t, excesso=0.05):
@@ -70,9 +109,9 @@ def _rampa(q, de, ate, r=RAMPA):
     """Peso de uma camada: 0 antes de `de`, sobe em r quadros, desce em r quadros até `ate`."""
     if q < de or (ate is not None and q > ate):
         return 0.0
-    w = _liso((q - de) / r)
+    w = _curva((q - de) / r, r)
     if ate is not None:
-        w = min(w, _liso((ate - q) / r))
+        w = min(w, _curva((ate - q) / r, r))
     return w
 
 
@@ -191,12 +230,28 @@ class Atuacao:
                 atraso = ATRASO.get(t, 2) if com_atraso else 0
                 u = (q - ini - atraso) / max(dur, 1)
                 if mola and t in COM_MOLA:
+                    # (regra 548) a chave com mola continua com a _mola de 1.0 (chega em 65% e passa 5%); a mola
+                    # exata soma por cima, proporcional à pressa. Trocar a _mola por uma curva que só chega deixou o
+                    # braço parando seco (o revisor mediu mão 0,75° -> 0,06° de passa-do-ponto) e, chegando em 100%,
+                    # atrasou o braço do martelo 30° e o pôs dentro do corpo
                     w = _mola(u)
-                else:
+                elif t in PERNAS:
+                    # (regra 538) pernas e quadril ficam na smoothstep: a trava do pé foi afinada nela; com a
+                    # quíntica, o pé de apoio escorregou 3 quadros no erguer do acidente
                     w = _liso(u)
+                else:
+                    w = _curva(u, dur)
                 sobe = (t == "braco") and (d[0] > 25 or d[1] > 25)
-                if (antecipa if antecipa is not None else sobe) and -4 <= (q - ini - atraso) < 0:
-                    w = -0.10 * _liso((q - ini - atraso + 4) / 4)
+                desl = q - ini - atraso
+                if TRANSICAO == "quintica":
+                    # (regra 539) a antecipação desce e volta ANTES do gesto: um sino de 6 quadros que termina, com
+                    # velocidade zero, no quadro em que o gesto começa (a volta sobe em 3 quadros). A de 1.0 voltava
+                    # a zero num quadro só; um sino dentro do gesto afundava o braço no meio dele (o Henri apontando
+                    # no T13 desceu 3,4° a mais e voltou mais seco)
+                    if (antecipa if antecipa is not None else sobe) and -6 <= desl < 0:
+                        w = -0.10 * math.sin(math.pi * (desl + 6) / 6) ** 2
+                elif (antecipa if antecipa is not None else sobe) and -4 <= desl < 0:
+                    w = -0.10 * _liso((desl + 4) / 4)
                 if w == 0.0:
                     continue
                 juntas[nome] = _soma(juntas.get(nome, [0, 0, 0]), d, w)
@@ -535,9 +590,15 @@ class Cena:
                     if ponto is None:
                         continue
                     self._olhar_quadro(a, f, ponto, w, w_olho, w_peito, tronco=tronco)
-        # 3) filtro: limites e velocidade máxima por junta
+        # 3) filtro: limites e velocidade máxima por junta; o passe sem pulo; e só então o acompanhamento (a mola
+        # em cima de um pulo toca o pulo como sino: no acidente a cabeça somava 10° depois do q159)
         for a in self.atores:
             self._filtrar(frames[a.nome])
+            if SEM_PULO:
+                self._sem_pulo(a, frames[a.nome])
+            if ACOMPANHAMENTO:
+                self._acompanhamento(a, frames[a.nome])
+                self._filtrar(frames[a.nome])
             self._suavizar_rosto(frames[a.nome])
         if conferir:
             frames = self.refinar(frames, None, refinar=refinar, avisar=avisar)
@@ -613,6 +674,11 @@ class Cena:
                     if not (0 <= qq < n):
                         continue
                     w = 1 - abs(dq) / 9
+                    if TRANSICAO == "quintica":
+                        # (regra 540) sino liso no lugar do triângulo: o triângulo tem bico no quadro corrigido e
+                        # nas duas pontas (três trancos por correção). Smoothstep: em 9 quadros ela é mais lisa
+                        # por quadro que a quíntica (regra 538)
+                        w = _liso(w)
                     d = [max(-8.0, min(8.0, x)) for x in d]          # correção de colisão pequena (sem braço voando)
                     chave = (nome, qq, k)
                     cur = aplicado.get(chave, [0, 0, 0])
@@ -626,6 +692,8 @@ class Cena:
                 frames[nome][qq]["juntas"][k] = [a + b for a, b in zip(base, d)]
             for a in self.atores:
                 self._filtrar(frames[a.nome])
+                if SEM_PULO:
+                    self._sem_pulo(a, frames[a.nome])
             avisar(f"[movimento] {len(deltas)} correções do refinador espalhadas nos quadros vizinhos")
             # conferência final (o que vai para a revisão)
             relat = []
@@ -682,6 +750,157 @@ class Cena:
         ox, oy = r.get("olhar", (0, 0)) if isinstance(r.get("olhar"), (list, tuple)) else (0, 0)
         # olhar_x positivo = pupila para a esquerda do personagem (medido); olhar_y positivo = para baixo
         r["olhar"] = (max(-24, min(24, ox + resto * 0.8)), max(-14, min(14, oy - incl * 0.3 * w)))
+
+    # ---- 1.1: onde a mola e o passe sem pulo podem mexer
+    def _mascara_mola(self, a, fr, rampa=5, cabeca_livre=False):
+        """Peso 0..1 por quadro para "E" (braço esquerdo), "D" (braço direito) e "meio" (cabeça e pescoço).
+        Zero (com rampa de `rampa` quadros) onde o gesto tem de ser exato: nas transições de chave com mola=False
+        (contato, pressa) e 8 quadros depois delas; no braço que está em contato (`contato`); no braço em `sem_vida`
+        (mãos chapadas num tampo). Ali a mão está num ponto medido: passar do ponto é entrar no objeto.
+        `cabeca_livre`: a janela mola=False não trava a cabeça (o passe sem pulo: a cabeça nunca encosta em nada, e o
+        pulo do q159 do acidente era o olhar trocando de alvo dentro de uma janela de pega)."""
+        n = len(fr)
+        zero = {k: [False] * n for k in ("E", "D", "meio")}
+        for (qk, pk, dur, antecipa, mola, com_atraso) in a.chaves[1:]:
+            if not mola:
+                for q in range(max(0, qk - dur - 4), min(n, qk + 8)):
+                    for k in (("E", "D") if cabeca_livre else zero):
+                        zero[k][q] = True
+        for q in range(n):
+            if a._peso_vida(q) < 0.999:
+                zero["E"][q] = zero["D"][q] = True
+            for lado in fr[q].get("contato") or []:
+                if lado in zero:
+                    zero[lado][q] = True
+        peso = {}
+        for k, z in zero.items():
+            dist = [rampa] * n
+            ult = None
+            for q in range(n):
+                if z[q]:
+                    ult = q
+                if ult is not None:
+                    dist[q] = min(dist[q], q - ult)
+            ult = None
+            for q in range(n - 1, -1, -1):
+                if z[q]:
+                    ult = q
+                if ult is not None:
+                    dist[q] = min(dist[q], ult - q)
+            peso[k] = [_liso5(min(d, rampa) / rampa) for d in dist]
+        return peso
+
+    @staticmethod
+    def _vibrado(s, janela=None, ampl=0.3):
+        """Peso 0..1 por quadro: 0 onde a série troca de sentido 2+ vezes em ±`janela` quadros (riso sacudindo,
+        aceno, fala, tremor de propósito). Ali a mola e o passe sem pulo não mexem: a sacudida do riso do T11 (4
+        quadros por ida e volta) virou um borrão de 8° quando a mola e a inércia trataram cada pico como pulo."""
+        janela = janela or VIBRADO_JANELA
+        n = len(s)
+        v = [0.0] + [s[i] - s[i - 1] for i in range(1, n)]
+        troca = [0] * n
+        for i in range(2, n):
+            # as DUAS velocidades com força: o pulo (desce, sobe 11°, para) tem uma troca só; o riso vai e volta
+            # ±3° a cada 2 quadros (com max(), o pulo do q159 do acidente contava duas trocas e ficava sem passe)
+            if v[i] * v[i - 1] < 0 and min(abs(v[i]), abs(v[i - 1])) > ampl:
+                troca[i] = 1
+        zero = []
+        for q in range(n):
+            a, b = max(0, q - janela), min(n, q + janela + 1)
+            zero.append(sum(troca[a:b]) >= 2)
+        peso = [1.0] * n
+        r = 3
+        for q in range(n):
+            if zero[q]:
+                for k in range(max(0, q - r), min(n, q + r + 1)):
+                    peso[k] = min(peso[k], _liso(abs(k - q) / r))
+        return peso
+
+    def _acompanhamento(self, a, fr):
+        """(regra 541) Arrasto e passa-e-assenta físicos: cada eixo das juntas de ACOMPANHA segue a própria curva com
+        a mola exata; soma-se só o resto (zero em velocidade constante). Gesto rápido passa mais; gesto lento quase
+        nada. Fora de contato (máscara) e fora do movimento vibrado de propósito (_vibrado). Roda DEPOIS do passe
+        sem pulo: em cima de um pulo, a mola toca o pulo como sino."""
+        import mola_exata as ME
+        n = len(fr)
+        if n < 3:
+            return
+        mascara = self._mascara_mola(a, fr)
+        nomes = sorted(set().union(*[set(f["juntas"]) for f in fr]))
+        maior = 0.0
+        for nome in nomes:
+            t = _tipo(nome)
+            if t not in ACOMPANHA:
+                continue
+            meia, exc = ACOMPANHA[t]
+            lado = nome[-1] if nome[-2:] in (".E", ".D") else None
+            w = mascara[lado or "meio"]
+            serie = [list(f["juntas"].get(nome, [0, 0, 0])) for f in fr]
+            for e in range(3):
+                s = [v[e] for v in serie]
+                vib = self._vibrado(s)
+                resto = ME.acompanhamento(s, self.fps, meia, exc)
+                for i in range(n):
+                    r = max(-ACOMPANHA_MAX, min(ACOMPANHA_MAX, resto[i])) * w[i] * vib[i]
+                    if abs(r) > 1e-3:
+                        fr[i]["juntas"].setdefault(nome, [0.0, 0.0, 0.0])[e] += r
+                        maior = max(maior, abs(r))
+        a.acompanhamento_max = round(maior, 2)
+
+    def _sem_pulo(self, a, fr):
+        """(regra 541) Onde a série de uma junta dá um pulo de um quadro só (aceleração da PRÓPRIA série acima do
+        limite da conferência, fora de movimento vibrado), a junta continua no ritmo que vinha e o desvio (até
+        SEM_PULO_MAX) some em SEM_PULO_QUADROS quadros com a inércia quíntica, sem passar do ponto. A aceleração
+        seguinte do mesmo pulo (SEM_PULO_TRAVA) não dispara outra. A detecção olha a série original, nunca a saída: olhando a
+        saída, cada quadro disparava de novo, a velocidade antiga seguia para sempre e a cabeça do acidente chegou a
+        −1.500° no fim da cena (regra 541). Pernas e quadril ficam de fora (a trava do pé manda); braço em contato e
+        transições mola=False também (máscara), e o quadro de elipse (`saltos`)."""
+        import mola_exata as ME
+        n = len(fr)
+        if n < 4:
+            return
+        mascara = self._mascara_mola(a, fr, cabeca_livre=True)
+        saltos = {qs for qs, _ in getattr(a, "saltos", [])}
+        nomes = sorted(set().union(*[set(f["juntas"]) for f in fr]))
+        feitos = []
+        for nome in nomes:
+            t = _tipo(nome)
+            if t in PERNAS:
+                continue
+            lado = nome[-1] if nome[-2:] in (".E", ".D") else None
+            w = mascara[lado or "meio"]
+            serie = [list(f["juntas"].get(nome, [0, 0, 0])) for f in fr]
+            mudou = False
+            for e in range(3):
+                s = [v[e] for v in serie]
+                ac = [0.0] + [s[i + 1] - 2 * s[i] + s[i - 1] for i in range(1, n - 1)] + [0.0]
+                vib = self._vibrado(s)
+                o = list(s)
+                off, t0 = None, -10 ** 6
+                for q in range(2, n - 1):
+                    ativo = off is not None and q - t0 < SEM_PULO_TRAVA
+                    a1 = ac[q - 1]                                   # aceleração da série original em q-1
+                    livre = (w[q] >= 0.999 and w[q - 1] >= 0.999 and q not in saltos and q - 1 not in saltos
+                             and vib[q - 1] >= 0.999)
+                    if livre and not ativo and abs(a1) > SEM_PULO_ACEL:
+                        d1 = o[q - 1] - o[q - 2]
+                        x0 = max(-SEM_PULO_MAX, min(SEM_PULO_MAX, (o[q - 1] + d1) - s[q]))
+                        off = ME.inercia(x0, d1 - (s[q + 1] - s[q]), SEM_PULO_QUADROS)
+                        t0 = q
+                        feitos.append((q - 1, nome, "xyz"[e], round(a1, 1)))
+                    o[q] = s[q] + (off(q - t0) if off is not None else 0.0)
+                o[n - 1] = s[n - 1] + (off(n - 1 - t0) if off is not None else 0.0)
+                if any(abs(x - y) > 1e-4 for x, y in zip(o, s)):
+                    mudou = True
+                    for i in range(n):
+                        serie[i][e] = o[i]
+            if mudou:
+                for f, v in zip(fr, serie):
+                    f["juntas"][nome] = [round(x, 2) for x in v]
+        a.sem_pulo_feitos = feitos
+        if feitos:
+            print(f"[movimento] {a.nome}: sem pulo em {len(feitos)} lugar(es): "
+                  + ", ".join(f"q{q} {j}.{x} {v:+}" for q, j, x, v in feitos[:8]))
 
     def _filtrar(self, quadros):
         nomes = set()

@@ -44,6 +44,9 @@ termina: mande a saída para um arquivo de log e leia depois. Variáveis úteis:
 | `pose_quadro.py` | aplica a pose no esqueleto; `PEGADAS` por nome (relaxada, aberta, apoio, pinca, cilindro, punho, chama, aponta); `palma_mundo(arm, lado)` |
 | `pegada.py` | mãos chapadas numa mesa (`chapar`, que procura a inclinação e a distância), `com_mao`, `registrar_ponto`, `palmas_local`, `congelar_mao`, `medir_pose`, `registrar_duas_pincas` |
 | `molas.py`, `acoes.py`, `plano_movimento_base.py` | molas (balanço de cabelo/roupa), ações curtas prontas, trava do pé |
+| `mola_exata.py` | (1.1) mola amortecida pela fórmula exata (mesmo resultado em qualquer fps), o `acompanhamento` (arrasto e passa-e-assenta só quando a junta acelera) e a `inercia` quíntica; `python3 mola_exata.py` roda o autoteste. O `movimento.py` usa os dois nos passes "acompanhamento" e "sem pulo" (`MV.ACOMPANHAMENTO`, `MV.SEM_PULO`, `MV.TRANSICAO`) |
+| `medir_suavidade.py` | (1.1) régua de suavidade sem Blender: pulos, trancos, tremidas e solavanco por junta de um `quadros.json`; com dois arquivos, compara antes e depois |
+| `objeto_glb.py` | (1.1) objeto de cena de fora do Blender (`.glb` do Sculta) no estilo da casa: chapado com borda dura ou vidro, pai na base (`references/objetos-com-sculta.md`) |
 | `conferir_quadro.py`, `refinador.py`, `medir_pele.py` | atravessar outro / o próprio corpo, contato; correção de colisão |
 | `objetos_testes.py`, `objetos_levi.py` | objetos de cena prontos (copo, picolé, saco, papéis, moedas, rolo de tecido...) e `texto` (letreiros) |
 

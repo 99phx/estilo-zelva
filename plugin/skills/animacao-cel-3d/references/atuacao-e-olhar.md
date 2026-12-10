@@ -261,8 +261,106 @@ onde a piscada esconde a troca de camada.
   quadros q0 + k × passo (≥ 8 px entre pico e repouso). · *Corrigir:* mude o período ou a fase (§8), não só a
   amplitude, e deixe uma marca que dura (§8, a batida).
 
+## 11. Movimento liso: curva, mola e inércia (1.1, regras 538–541, 546–550)
+
+O `movimento.py` soma as poses-chave com uma curva por transição, põe o atraso de cada junta (o quadril lidera, a mão
+chega 4 quadros depois) e passa um filtro de velocidade. Na 1.1 entraram três peças, ligadas por padrão
+(`MV.TRANSICAO = "quintica"`, `MV.ACOMPANHAMENTO = True`, `MV.SEM_PULO = True`), e uma régua para medir
+(`kit/blender/medir_suavidade.py`). As ideias da mola exata e da inércia vêm do BoneDry (motor de animação em Rust,
+`objetos-com-sculta.md`); o código é nosso, em Python, dentro do kit (`kit/blender/mola_exata.py`).
+
+- **A curva da transição depende da duração.** A smoothstep começa e termina com aceleração (um tranco no primeiro e
+  no último quadro de um gesto lento); a quíntica zera isso, mas concentra o gesto no meio.
+- **O acompanhamento é física, por cima da curva.** A chave com mola continua com a `_mola` de 1.0 (regra 548). Por
+  cima dela, cada eixo da cabeça, do pescoço, da clavícula, do antebraço e da mão segue
+  a própria curva com uma mola resolvida pela fórmula exata, e só o resto entra: arrasto quando a junta acelera,
+  passa-e-assenta quando ela freia, zero em velocidade constante ou parada. Gesto rápido passa mais; lento, quase
+  nada. A meia-vida (25–35 ms) e o excesso de cada junta estão em `MV.ACOMPANHA`; o teto é `MV.ACOMPANHA_MAX` (5°).
+- **O passe sem pulo absorve o que sobrou.** Onde uma junta ainda pula num quadro só (acima do limite da
+  conferência, 9°/q²), ela continua no ritmo que vinha e o desvio some em 6 quadros com a inércia quíntica, que não
+  passa do ponto. Ele roda antes da mola.
+- **Onde nada disso mexe:** pernas e quadril (a trava do pé manda), o braço em contato (`contato`), o braço em
+  `sem_vida`, as transições com `mola=False` (pega, pressa) e o movimento vibrado de propósito (riso, aceno, fala).
+  Ali a mão está num ponto medido, e passar do ponto é entrar no objeto. A cabeça fica livre no passe sem pulo,
+  porque nunca encosta em nada.
+
+- **538. A curva quíntica só em transição de 14 quadros ou mais (a 24 q/s).** · *Por quê:* a primeira versão da 1.1
+  pôs a quíntica em toda transição, e o acidente piorou onde o gesto é curto. Os dedos fechando no pouso (5 quadros)
+  foram de 8,1 para 11,3°/q² de tranco, e o pé no agachamento (10 quadros) de 8,9 para 13,0. Por quadro, a quíntica
+  dá 17–43% mais aceleração que a smoothstep em 3–10 quadros, empata em 12 e só ganha a partir de 14 (o solavanco
+  cai 13% em 14, 29% em 20 e 33% em 30). · *Corrigir:* `_curva(u, dur)` usa a quíntica a partir de `QUINTICA_MIN`
+  (14) e a smoothstep abaixo disso; as rampas de camada (6 quadros) também ficam na smoothstep. Pernas e quadril
+  ficam sempre na smoothstep: a trava do pé foi afinada nela, e com a quíntica o pé de apoio escorregou 3 quadros no
+  erguer do acidente (q173–175).
+- **539. A antecipação desce e volta antes do gesto.** · *Por quê:* a de 1.0 descia 10% em 4 quadros e voltava a
+  zero de uma vez no primeiro quadro do gesto. Num braço que sobe 60°, isso é 5° de volta num quadro só, em todo braço
+  que sobe mais de 25° sem `antecipa=False`. A primeira correção (um sino centrado no começo do gesto) afundou o braço
+  no meio dele: o Henri apontando no T13 desceu 3,4° a mais e voltou mais seco (revisor, 10/12). · *Corrigir:* um sino
+  de 6 quadros (sen²) que termina com velocidade zero no quadro em que o gesto começa. A volta sobe em 3 quadros, e o
+  gesto não muda.
+- **540. A correção do refinador se espalha num sino liso, não num triângulo.** · *Por quê:* o triângulo de 9 quadros
+  tem bico no quadro corrigido e nas duas pontas. Uma correção de 8° dá 1,8°/q² no bico, e o refinador fez 37
+  correções numa cena do vidro. · *Corrigir:* peso `_liso(1 − |dq|/9)`: 0,55°/q² na mesma correção.
+- **541. Acompanhamento pela mola exata e passe sem pulo, com a régua antes e depois.** · *Por quê:* a mola antiga
+  (`molas.py`) anda por Euler: com a rigidez do antebraço, o mesmo alvo dá até 16° de diferença entre 1 e 4 passos
+  por quadro, e o filme do vidro nem a usava (o "passa do ponto" era uma curva fixa de 5% em todo gesto, rápido ou
+  lento). E o olhar que troca de alvo (o frasco que passa do chão para a mão no q159 do acidente) dava um pulo de
+  12° na cabeça que nenhum filtro pegava. · *Corrigir:* `mola_exata.acompanhamento` (0,000000° de diferença entre 1
+  e 4 passos por quadro; `python3 mola_exata.py` prova) e `Cena._sem_pulo` com `mola_exata.inercia`. Medir sempre com
+  `python3 medir_suavidade.py antes.json depois.json`. Medido no vidro com tudo ligado (10/12/2026): no acidente,
+  pulos de junta 2 → 0 (a cabeça desce, assenta e sobe para o frasco em 5 quadros, no lugar do estalo de 19° do
+  q159), tremidas 16 → 0, trancos fora de contato 16 → 13, solavanco da cabeça −31% e do pescoço −24%; o
+  passa-do-ponto médio do braço subiu de 1,5° para 2,2° (antebraço 3,1° → 3,4°). No T11, o riso ficou idêntico ao de
+  1.0 e o braço passou mais (Édouard 3,3° → 4,9°, Henri 4,4° → 6,6°). Na conferência completa, nenhuma categoria
+  andou mais que um achado para pior (atravessa cenário 46 → 44 e 5 → 4; corpo dentro de si 24 → 25 e 129 → 124).
+  As poucas "tremidas" novas do T11 são o começo do riso e dois degraus de 2° da cabeça do Henri alisados, com
+  vaivém de 0,3–0,5°.
+- **546. O passe sem pulo detecta na série original, com trava e teto.** · *Por quê:* a primeira versão media o pulo
+  na própria saída. Cada quadro corrigido parecia um pulo novo, a velocidade antiga seguia para sempre, e a cabeça do
+  Édouard chegou a −1.500° no fim do acidente (o olhar do fim tinha −8°). · *Corrigir:* a aceleração vem da série
+  original; a segunda aceleração do mesmo pulo (2 quadros) não dispara outra; o desvio absorvido tem teto de 12°
+  (`SEM_PULO_MAX`); e só dispara acima do limite da conferência (9°/q²). Um critério a mais, "pico isolado acima de
+  4°/q²", pegava o começo de todo gesto: no q154 do acidente a cabeça ficou parada em 33° quando devia descer,
+  depois afundou até 1,8° e voltou a 29° (pior que o pulo que era para tirar). Depois de mexer no passe, conferir o
+  maior ângulo de cada junta na cena inteira e a curva do trecho corrigido, não só a contagem da régua.
+- **547. Movimento vibrado de propósito fica fora da mola e do passe sem pulo, e a mola roda depois do passe.** ·
+  *Por quê:* no riso do fim do T11, a cabeça sacode ±3° a cada 4 quadros (6 Hz). A mola de 50 ms (3,9 Hz) ficava
+  abaixo disso e o passe tratava cada pico como pulo: a sacudida virou um borrão de 8°. E a mola rodando antes do
+  passe tocava o pulo do olhar como sino (a cabeça somava 10° depois do q159). · *Corrigir:* `_vibrado` zera os dois
+  onde a série troca de sentido 2+ vezes em ±4 quadros, contando só a troca em que as DUAS velocidades passam de
+  0,3°/q (o pulo do q159 desce, sobe 11° e para: com a maior das duas, ele contava como sacudida e ficava sem passe);
+  molas de 25–35 ms (6–7 Hz) com teto de 5°; a ordem é filtro → sem pulo → acompanhamento → filtro.
+- **548. A chave com mola continua com a `_mola` de 1.0; a mola exata soma por cima.** · *Por quê:* duas tentativas
+  de tirar o "passa do ponto" da curva e deixar só para a mola deram errado. Uma curva que chega em 100% da duração
+  atrasou o braço que larga o martelo até 30° e o pôs dentro do corpo em 12 quadros novos (T11, q221–233). Uma curva
+  que chega em 65% sem passar deixou o braço parando seco: o revisor mediu o passa-do-ponto médio da mão caindo de
+  0,75° para 0,06° (risco de "robô"), porque no vidro o braço está quase sempre em contato e ali a mola exata não age.
+  · *Corrigir:* `_mola(u)` em toda chave com `mola=True`, como em 1.0. A mola exata soma por cima, fora de contato, com
+  70 ms no antebraço e na mão (assenta em 3–6 quadros). Mudar a curva de uma chave muda o tempo da cena inteira:
+  conferir com a conferência completa e com o passa-do-ponto, não só com a régua.
+- **549. Personagem levado para outro projeto leva a textura chapada.** · *Por quê:* o exemplo da 1.0 não trazia
+  `base_anim/desenho/<nome>_chapada.png`, e o `textura_chapada.py` voltava calado para a textura assada do gerador: pele
+  pêssego, mão rosa com antebraço salmão ("luva") e rubor em disco vermelho (o revisor viu nos quadros renderizados
+  pelo pacote). · *Corrigir:* as duas chapadas foram para `exemplos/vidro/dados/base_anim/desenho/`, e o
+  `textura_chapada.trocar` agora imprime `[textura] AVISO` quando a chapada falta. Ao copiar um personagem, copie o
+  `.blend`, os `_maos*.json`, as camadas do rosto e a chapada.
+
+- **550. O que o revisor ainda vê no movimento 1.1 (baixo, a corrigir no roteiro ou no ajuste fino).** · *Por quê:*
+  na segunda passada (10/12/2026), o revisor aprovou o movimento 1.1 como padrão e deixou quatro defeitos baixos, que
+  não aparecem nos recortes. · *Corrigir:*
+  1. Depois do passe sem pulo, a cabeça desce até 6,9°/q (acidente q162–165), acima dos 5°/q da regra 373. No roteiro:
+     o olhar que troca de alvo entra com `cruza=14` e `tronco=True` alguns quadros antes.
+  2. O sino da antecipação termina parado, e um gesto rápido (8 quadros) entra a 6°/q logo depois: tranco de 5,4°/q²
+     (T13, q251→252). Dê 2–3 quadros a mais ao gesto, ou `antecipa=False` nele.
+  3. Num gesto em que o braço e o antebraço andam juntos, o cotovelo pode parar um quadro no meio da extensão (T13,
+     q258). A mão não para.
+  4. Um acento curto da cabeça (menos de 4 quadros) ganha um repique de ~1° da mola (1–2 px no plano a dois, 3–4 px no
+     close). Se aparecer, use excesso 0 na cabeça (`MV.ACOMPANHA["cabeca"] = (0.045, 0.0)`): amortecimento crítico.
+
 ## Conferir antes de entregar
 
+- [ ] `medir_suavidade.py` na cena: fora de contato, zero pulo e zero tremida; pulo em contato com motivo escrito.
+- [ ] Transição lenta (≥ 14 quadros) na quíntica; gesto curto na smoothstep; acompanhamento e sem pulo ligados.
 - [ ] Uma batida por vez: andar, virar, gesto, fala, olhar e aceno não se sobrepõem.
 - [ ] Cada olhar chega antes do próximo começar; cabeça ≤ 5° por quadro; levantar com `cruza` 12-14.
 - [ ] Pupilas apontam o alvo no quadro (sinal conferido); desvio da expressão anterior zerado.

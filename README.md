@@ -26,8 +26,9 @@ O código, os dois personagens prontos e as camadas do rosto vêm no pacote. O e
 | `plugin/skills/animacao-cel-3d/SKILL.md` | o método: o fluxo em 10 fases com o portão de cada uma, as quatro revisões, o que nunca esquecer, custos e tempo |
 | `references/` | as regras por tema: história, personagem, rosto, atuação, mãos e objetos, câmera e luz, cena, revisão, montagem, mais o molde do filme e os comandos de cada etapa |
 | `agents/` | os revisores, prontos para colar num subagente ou numa conversa nova: revisor de animação, leitor cego, juiz de estilo e leitor A×B |
-| `kit/` | 58 módulos Python para o Blender (personagem, movimento, pegadas, rosto 2D, câmera, conferência automática, cenário, objetos, montagem), as ferramentas de medida, os prompts de elenco e o som sintetizado |
+| `kit/` | 61 módulos Python para o Blender (personagem, movimento com mola exata e passe sem pulo, pegadas, rosto 2D, câmera, conferência automática, régua de suavidade, cenário, objetos, montagem), as ferramentas de medida, os prompts de elenco e o som sintetizado |
 | `exemplos/vidro/` | o curta inteiro: motor, tomadas, cenário, objetos, montagem, os dois personagens (`dados/`) e a nota da comparação |
+| `exemplos/objetos_sculta/` | três objetos de cena modelados por texto no Sculta (`.sculta` e `.glb`) e a comparação com os mesmos feitos no Blender |
 | `plugin/agents/` | os mesmos revisores como subagentes do Claude Code |
 | `adaptadores/` | instalação no Antigravity e empacotamento para o ChatGPT |
 
@@ -71,7 +72,7 @@ que você envia; o Blender roda na sua máquina.
 ## Começar
 
 ```bash
-python3 plugin/skills/animacao-cel-3d/scripts/novo_projeto.py ~/meu-curta --exemplo vidro
+python3 plugin/skills/animacao-cel-3d/scripts/novo_projeto.py ~/meu-curta --exemplo vidro,objetos_sculta
 ```
 
 Depois peça ao agente: *"use a skill animacao-cel-3d e rode o exemplo do vidro"*. Ou peça: *"use a skill
@@ -99,6 +100,7 @@ Não é um gerador: é um método com portões.
 - No exemplo, o cabelo do protagonista muda de forma conforme o ângulo. Foi o único critério em que ele perdeu na leitura
   A×B. Também ficou um defeito antigo: no fim da tomada 4, a mão direita entra na bancada.
 - Não há voz: a narração do exemplo é só legenda.
+- O Sculta (opcional, para objetos de cena) precisa do Node 18+; ele modela, mas não anima nem renderiza no estilo.
 - Nenhum quadro de referência de estilo vem no pacote: cada um usa a sua.
 
 ## Licença

@@ -1,4 +1,4 @@
-# Índice das regras 462–537 (rodada do vidro)
+# Índice das regras 462–550 (rodada do vidro e 1.1)
 
 Onde está cada regra da rodada do vidro (recriação de 06/12 e o curta *O vidro que não estilhaça*). Cada arquivo de
 tema traz a regra inteira no fim, na seção "Rodada do vidro (regras 462–537)". As marcadas "fora" valem só para vídeo
@@ -82,3 +82,24 @@ gerado por IA (clipes, quadros-chave, `suavizar`/`cru`) e não entram nesta skil
 | 535 | Racha com pedaços encostados que afina | `maos-e-objetos.md` |
 | 536 | Apoio nítido conferido plano a plano | `camera-e-luz.md` |
 | 537 | Matiz da pele igual em todo o elenco | `personagem.md` |
+
+## Rodada 1.1 (regras 538–550, 10/12/2026)
+
+Movimento liso (a curva por duração, a antecipação, o refinador, a mola exata e o passe sem pulo) e objetos de cena
+modelados no Sculta. As regras inteiras estão na seção 11 de `atuacao-e-olhar.md` e no fim de `objetos-com-sculta.md`.
+
+| nº | regra | arquivo |
+|---|---|---|
+| 538 | Quíntica só em transição de 14 quadros ou mais | `atuacao-e-olhar.md` |
+| 539 | Antecipação desce e volta antes do gesto | `atuacao-e-olhar.md` |
+| 540 | Correção do refinador em sino liso | `atuacao-e-olhar.md` |
+| 541 | Mola exata, passe sem pulo e a régua antes e depois | `atuacao-e-olhar.md` |
+| 542 | Objeto rígido de cena no Sculta | `objetos-com-sculta.md` |
+| 543 | `cone` e `cyl` nascem centrados na altura | `objetos-com-sculta.md` |
+| 544 | `loft` de quatro pontos com `subsurf` vira fuso | `objetos-com-sculta.md` |
+| 545 | Vidro com casca: metade do alfa | `objetos-com-sculta.md` |
+| 546 | Passe sem pulo: detecção na série original, trava e teto | `atuacao-e-olhar.md` |
+| 547 | Vibrado de propósito fora da mola; mola depois do passe | `atuacao-e-olhar.md` |
+| 548 | Chave com mola fica com a `_mola` de 1.0; a mola exata soma | `atuacao-e-olhar.md` |
+| 549 | Personagem copiado leva a textura chapada | `atuacao-e-olhar.md` |
+| 550 | O que o revisor ainda vê no movimento 1.1 (baixo) | `atuacao-e-olhar.md` |

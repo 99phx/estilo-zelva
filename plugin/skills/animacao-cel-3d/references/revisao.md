@@ -8,6 +8,8 @@ da skill animacao-cel-3d. Câmera e luz: `camera-e-luz.md`; montagem e som: `mon
 ## 1. O ciclo
 
 1. Preparar com `SEM_REVISAO=1` (teste rápido): ler os avisos `[camera]` e `[poses]` e as linhas `[medir]`; ajustar.
+   Passar a régua de suavidade (`python3 medir_suavidade.py .../quadros.json`; com dois arquivos, antes × depois):
+   fora de contato, zero pulo e zero tremida (regra 541).
 2. Preparar com a conferência (`revisar_animacao.revisar`): `revisao/revisao.json`, folhas e piores quadros.
 3. Renderizar a 100% numa pasta nova e montar.
 4. Revisor de animação e leitura cega, em paralelo, sobre o render pronto.

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Cria um projeto de animação cel 3D pronto para a primeira cena.
 
-    python3 novo_projeto.py <pasta_do_projeto> [--exemplo vidro] [--forcar]
+    python3 novo_projeto.py <pasta_do_projeto> [--exemplo vidro[,objetos_sculta]] [--forcar]
 
 --exemplo vidro  copia também o curta "O vidro que não estilhaça" (código, os dois personagens prontos e as camadas
                  do rosto), para rodar o exemplo do começo ao fim antes de escrever o seu.
+--exemplo objetos_sculta   três objetos de cena modelados no Sculta (.sculta e .glb) e o comparar.py, que os põe
+                 no estilo do kit ao lado dos mesmos objetos feitos no Blender. Vários: --exemplo vidro,objetos_sculta
 
 O que faz:
   1. copia o kit (blender/, ferramentas/, prompts/ e o som sintetizado) para a pasta;
@@ -185,7 +187,8 @@ def main():
         print(f"[+] {pm}")
     shutil.copy2(KIT / "LEIAME.md", proj / "LEIAME_KIT.md")
     if exemplo:
-        copiar_exemplo(exemplo, bl)
+        for nome in exemplo.split(","):
+            copiar_exemplo(nome.strip(), bl)
     print()
     conferir_ambiente()
     if exemplo:
