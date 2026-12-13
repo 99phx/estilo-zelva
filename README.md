@@ -1,6 +1,39 @@
 # Animação cel 3D em código
 
-**Curtas verticais de desenho animado de cel em 3D, feitos só por código no Blender, com qualquer personagem.**
+**Versão 1.2.0 · Animação vertical em código, do estudo da câmera à cena editável.**
+
+O exemplo do **Caramelo** gera um cavalo articulado, quatro atores, casas, telhados, água e embarcações. A câmera parte do bairro alagado e encontra o cavalo no telhado. O projeto inclui 26 planos e um teste de distância entre remo, cabeça e bote.
+
+[Guia do laboratório](plugin/skills/animacao-cel-3d/references/laboratorio.md) · [Direção e análises](plugin/skills/animacao-cel-3d/references/direcao-de-curtas.md) · [Roteiro do Caramelo](plugin/skills/animacao-cel-3d/exemplos/resgate/Roteiro.md) · [Mudanças](CHANGELOG.md)
+
+[Baixe a versão 1.2.0](https://github.com/99phx/estilo-zelva/releases/tag/v1.2.0). O ZIP da skill inclui o gerador da biblioteca. A extensão independente Farol traz sua [própria licença GPL-3.0-or-later](plugin/skills/animacao-cel-3d/exemplos/resgate/farol/COPYING).
+
+## Instalar no Codex
+
+```sh
+codex plugin marketplace add 99phx/estilo-zelva
+codex plugin add animacao-cel-3d@estilo-zelva
+```
+
+Exemplo de pedido para uma nova conversa
+
+> Use $animacao-cel-3d para planejar uma história real. Mostre o problema no primeiro segundo, monte o elenco e compare três enquadramentos com a minha referência antes de renderizar o piloto.
+
+## Gerar a cena sem serviços externos
+
+Com Python 3.9+ e Blender 5.2 instalados, rode em uma pasta de trabalho. Se preciso, defina BLENDER com o caminho do executável. Escolha um destino novo.
+
+```sh
+git clone https://github.com/99phx/estilo-zelva.git
+cd estilo-zelva
+python3 plugin/skills/animacao-cel-3d/scripts/laboratorio.py caramelo ../meu-caramelo
+```
+
+Abra `../meu-caramelo/cenas/Caramelo-V4.blend`. A cena é editável e silenciosa. Para adicionar atores em outro projeto, instale o `Farol-Elenco.zip` gerado na mesma entrega e escolha a biblioteca `elenco`. O modo `elenco` prepara só essa biblioteca. O modo `hibrido` gera também a cópia otimizada. O modo `suez` gera uma prova experimental em relevo. Os dois últimos usam Node.js e npm.
+
+A skill inclui medições de 16.301 quadros de sete referências, marcações de rosto e articulações e um comparador para vídeos locais. Os estudos incluem dados e links. Os vídeos originais permanecem fora do pacote.
+
+## Kit clássico
 
 Os personagens são 3D, mas parecem desenhados: pele chapada, rosto 2D em camadas (olhos, pupilas, pálpebras,
 sobrancelhas e bocas que trocam de expressão), traço preto, uma luz quente de borda dura num ambiente frio, câmera
@@ -32,7 +65,7 @@ O código, os dois personagens prontos e as camadas do rosto vêm no pacote. O e
 | `plugin/agents/` | os mesmos revisores como subagentes do Claude Code |
 | `adaptadores/` | instalação no Antigravity e empacotamento para o ChatGPT |
 
-## Do que você precisa
+## Dependências do kit clássico
 
 - **Blender 4.2 ou mais novo** (testado no 5.2), **Python 3.9+** com `numpy`, `pillow`, `opencv-python` e `scipy`, e
   **ffmpeg**.

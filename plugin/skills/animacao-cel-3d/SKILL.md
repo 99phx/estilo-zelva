@@ -1,12 +1,18 @@
 ---
 name: animacao-cel-3d
-description: Faz curtas verticais (1080×1920, 24 q/s) de desenho animado de cel em 3D, só por código no Blender: personagens 3D de pele chapada e rosto 2D em camadas, traço preto, luz quente de borda dura, câmera sempre andando e legenda amarela. Atuação, pegadas, câmera e montagem em Python, medidas antes de olhar e aprovadas em quatro portões (conferência automática, revisor de animação, leitura cega, juiz de estilo). Movimento liso por padrão (curva por duração, mola exata, passe sem pulo, régua de suavidade) e objetos de cena modelados por texto no Sculta. Exemplo que roda do zero: "O vidro que não estilhaça" (30 s, 2 personagens), que venceu uma leitura cega A×B por 7,2 × 6,2. Use para "faz um curta nesse estilo", "anima essa história", "cria um personagem novo", "revisa a animação", "o movimento está duro/pulando", "faz o objeto da cena", "compara duas versões às cegas". Exige Blender 4.2+, Python 3.9+ e ffmpeg.
+description: "Crie ou revise curtas verticais de animação cel 3D feitos em código. Use para decupar referências quadro a quadro, planejar a câmera e o roteiro, montar elenco articulado, testar contatos, água e profundidade ou reproduzir os exemplos Caramelo, Farol, Suez e Vidro. Inclui Blender, Sculta opcional e comparação de planos."
 ---
 
 # Animação cel 3D em código
 
-A pasta desta skill é `SKILL_DIR`. Tudo o que está aqui saiu de projetos reais. Cada regra tem número, o caso em que
-nasceu, a medida e a correção.
+Escolha o caminho pela entrega solicitada. SKILL_DIR é a pasta deste arquivo. Gere os projetos fora da instalação.
+
+- **História nova ou referência visual.** Consulte [direção de curtas](references/direcao-de-curtas.md). Planeje a ação do primeiro segundo, a prova visual de cada frase e a revelação de escala. Confira a cena inteira contra a fonte original. Para medir um vídeo local e alinhar poses, use `scripts/decupagem.py`.
+- **Caramelo, corpo, gestos, água e resgate.** Use o [laboratório](references/laboratorio.md) e `scripts/laboratorio.py`. É possível gerar a biblioteca Farol inteira e o cavalo por código, sem serviços de imagem. Acerte o elenco e suas articulações fora da cena. Confira três vistas em cinza, os contatos e um trecho crítico antes de produzir um lote.
+- **Sculta.** Diferencie o pedido de um objeto rígido, de otimização da V4 e de um filme só com Sculta. O laboratório explica as três ferramentas e o limite do perfil em relevo de Suez. Para usar apenas Sculta, dispense as etapas de Blender.
+- **Vidro e personagens com rosto em camadas.** Use o kit clássico abaixo e as referências específicas da fase. A duração e o ritmo são pontos de partida. Quando uma ação pede um inserto de 1,2 s ou uma aproximação mais longa, siga a mudança de informação e a fala.
+
+## Kit clássico do Vidro
 
 ```
 references/fluxo.md           os comandos de cada etapa, em ordem (personagem, rosto, cena, render, montagem)

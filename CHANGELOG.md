@@ -1,5 +1,13 @@
 # Mudanças
 
+## 1.2.0 (14/12/2026)
+
+- Plugin do Codex com a mesma skill do Claude Code. Mantidos os adaptadores e o exemplo do Vidro.
+- Laboratório Farol e Caramelo com quatro atores, cavalo, 23 poses, 12 expressões, oito gestos, extensão opcional do Blender, 26 planos editáveis e conferência da remada.
+- Duas aplicações do Sculta. Redução seletiva de geometria da V4 e abertura experimental de Suez em relevo.
+- Direção de câmera, roteiro e análise de sete fontes. CSVs de movimento, cor, poses e comparação de desempenho. Novo comando de decupagem local.
+- O arquivo de poses inclui os apoios individuais e a pose Remar. Os geradores escrevem em pastas novas.
+
 ## 1.1.0 (10/12/2026)
 - **Movimento liso** (`kit/blender/movimento.py`, `mola_exata.py`; regras 538–541 e 546–548 em `atuacao-e-olhar.md`), ligado por
   padrão nos filmes novos:

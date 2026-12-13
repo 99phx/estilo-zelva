@@ -152,6 +152,14 @@ def main():
     if not args:
         print(__doc__)
         sys.exit(1)
+    if exemplo:
+        for item in exemplo.split(","):
+            nome = item.strip()
+            if nome in {"resgate", "suez"}:
+                modo = "caramelo" if nome == "resgate" else "suez"
+                sys.exit(f"Use scripts/laboratorio.py {modo} NOVA_PASTA para esse exemplo.")
+            if not nome or Path(nome).name != nome or nome in (".", "..") or not (EXEMPLOS / nome).is_dir():
+                sys.exit(f"Exemplo inválido: {nome}")
     proj = Path(args[0]).expanduser().resolve()
     proj.mkdir(parents=True, exist_ok=True)
     if not KIT.exists():

@@ -3,7 +3,16 @@
 Este repositório ensina a fazer curtas verticais de desenho animado de cel em 3D, feitos só por código no Blender, com
 qualquer personagem. Vale para qualquer agente que leia `AGENTS.md` (Antigravity, Codex, Cursor e outros).
 
-## Como usar
+## Projetos com referência visual ou biblioteca Farol
+
+Comece por `plugin/skills/animacao-cel-3d/SKILL.md`. Para uma nova história,
+consulte `references/direcao-de-curtas.md` dentro da skill. Para Caramelo, Farol,
+Suez e o teste híbrido, siga `references/laboratorio.md`. Esses exemplos usam
+`scripts/laboratorio.py` e um destino novo. O teste só com Sculta usa relevo
+e dispensa Blender. Compare com a referência original e registre as limitações
+da versão antes de multiplicar os planos.
+
+## Como usar o kit clássico
 1. Leia a skill: `plugin/skills/animacao-cel-3d/SKILL.md`. Ela traz o fluxo em fases, o portão de cada fase, as quatro
    revisões e o que nunca esquecer.
 2. Antes de mexer no código de uma fase, leia as regras do tema em `plugin/skills/animacao-cel-3d/references/`.

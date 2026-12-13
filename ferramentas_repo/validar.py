@@ -86,7 +86,8 @@ for f in sorted(RAIZ.rglob("*")):
         if re.search(pad, t):
             problemas.append(f"{f.relative_to(RAIZ)}: contém '{pad}'")
 
-for j in (RAIZ / ".claude-plugin" / "marketplace.json", PLUGIN / ".claude-plugin" / "plugin.json"):
+for j in (RAIZ / ".claude-plugin" / "marketplace.json", PLUGIN / ".claude-plugin" / "plugin.json",
+          RAIZ / ".agents/plugins/marketplace.json", PLUGIN / ".codex-plugin/plugin.json"):
     try:
         json.loads(j.read_text())
     except Exception as e:

@@ -1,0 +1,19 @@
+{
+  "name": "animacao-cel-3d",
+  "version": "1.2.0",
+  "description": "Dirija curtas verticais em 3D com traço de animação tradicional. Inclui biblioteca Farol, cena do Caramelo, provas de câmera e estudos de movimento.",
+  "author": {
+    "name": "labs3d"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Animação cel 3D",
+    "shortDescription": "Crie e revise curtas 3D do roteiro ao plano final.",
+    "category": "Creative",
+    "defaultPrompt": [
+      "Planeje um curta 3D com o método Caramelo.",
+      "Compare a câmera deste piloto com a referência original.",
+      "Prepare o elenco Farol para uma nova cena."
+    ]
+  }
+}
